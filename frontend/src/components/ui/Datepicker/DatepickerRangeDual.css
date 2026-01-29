@@ -1,0 +1,6 @@
+.date-picker-range-dual .react-datepicker{
+    display: flex;
+}
+.date-picker-range-dual  .react-datepicker  .react-datepicker__month-container:nth-of-type(1) .react-datepicker__month{
+    border-right: 1px solid var(--border-primary);
+}

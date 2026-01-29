@@ -1,0 +1,17 @@
+:root{
+    --color-primary: #1E4F55;
+    --color-secondary: #1E5B63;
+    --color-tertiary: #29323F;
+    --color-quaternary: #3B4C5C;
+    --color-contrast: #fca402;
+
+    --fill-primary: #fff;
+    --fill-secondary: #d9d9d959;
+    --fill-tertiary: #f4f4f5;
+
+    --border-primary: #d9d9d9;
+    --border-secondary: #e4e4f4;
+
+    --text-primary : #7b7c7e;
+    --text-secondary : #666769;
+}
