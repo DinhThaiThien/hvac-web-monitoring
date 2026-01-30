@@ -8,15 +8,9 @@ import { BsThermometerSnow } from "react-icons/bs";
 import { FaWind } from "react-icons/fa6";
 import ToggleButton from '../../components/ui/ToggleButton/ToggleButton';
 import formatToast from '../../components/ui/Toast/Toast';
+import { exportArrayToExcel, exportArrayToCsv, exportSvgToImage} from '../../utils/exportFileFromData.utl';
+import { format } from 'date-fns';
 
-const data = [
-    { time: '08:00', temp: 24, humid: 55, co2: 400 },
-    { time: '09:00', temp: 26, humid: 52, co2: 450 },
-    { time: '10:00', temp: 28, humid: 48, co2: 600 },
-    { time: '11:00', temp: 27, humid: 50, co2: 550 },
-    { time: '12:00', temp: 25, humid: 58, co2: 420 },
-    { time: '13:00', temp: 24, humid: 60, co2: 410 },
-];
 const exportFormats = [
     {name : '.png', value: 'png'},
     {name : '.csv', value: 'csv'},
@@ -41,6 +35,9 @@ const liveDataInit = {
 }
 const Monitor = () => {
     const mountedRef = useRef(true);
+    const chartRef = useRef(null);
+    const timeoutRef = useRef(null);
+
     const [display,setDisplay] = useState({
         temp: true,
         humid: true,
@@ -53,20 +50,19 @@ const Monitor = () => {
     const [exportType,setExportType] = useState(null);
     const [liveData,setLiveData] = useState(liveDataInit);
     const [dateData,setDateData] = useState([]);
+    const [isOnline, setIsOnline] = useState(false);
     const handleToggleButton=(field)=>{
         setDisplay(p=>({
             ...p,
             [field] : !p[field]
         }))
     }
-    console.log(liveData);
     const getLiveData = ()=>{
         fetch('/api/monitor/live')
         .then(res => res.json())
         .then(payload => {
             if (payload.success) {
                 const data = payload.data;
-                console.log(data);
                 const formattedActuator = {
                     tec:   Boolean(data.actuator & (1 << 0)),
                     humid: Boolean(data.actuator & (1 << 1)),
@@ -79,56 +75,99 @@ const Monitor = () => {
                         ...formattedActuator
                     }
                 }
+                const now = new Date();
+                const systemTime = new Date(data.timestamp);
+                const diffInMinute = (now-systemTime)/1000/60;
+                setIsOnline(diffInMinute<10); 
                 setLiveData(formattedData);
             }else{
                 formatToast.requestFailed();
             }
-            // if (timeoutRef.current) {
-            //     clearTimeout(timeoutRef.current);
-            // }
-            // timeoutRef.current = setTimeout(getLiveData, interval);
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
+            timeoutRef.current = setTimeout(getLiveData, 5000);
         })
         .catch(e => {
             console.log(e);
             formatToast.requestError();
         })
     }
+    const getDateData = ()=>{
+        const today = new Date();
+        const todayFormatted = format(today,'yyyy-MM-dd');
+        fetch(`/api/monitor/date?date=${todayFormatted}`)
+        .then(res => res.json())
+        .then(payload => {
+            if (payload.success) {
+                setDateData(payload.data);            
+            }else{
+                formatToast.requestFailed();
+            }
+        })
+        .catch(e => {
+            console.log(e);
+            formatToast.requestError();
+        })
+    }
+    const handleDownload = ()=>{
+        if(dateData.length === 0){
+            formatToast.error('No data to export');
+            return;
+        }
+        if(!chartRef.current){
+            formatToast.error('No chart was displayed');
+            return;
+        }
+        if(exportType==='png'){
+            exportSvgToImage(chartRef.current);
+        }
+        if(exportType==='csv'){
+            exportArrayToCsv(dateData);
+        }
+        if(exportType==='xlsx'){
+            exportArrayToExcel(dateData)
+        }
+    }
     useEffect(() => {
         mountedRef.current = true;
         getLiveData();
         return () => {
             mountedRef.current = false;
-            // if (timeoutRef.current) {
-            //     clearTimeout(timeoutRef.current);
-            // }
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+            }
         }
         // eslint-disable-next-line
     }, []);
+    useEffect(() => {
+        getDateData();
+    }, []);
     return (
-        <div className='flex gap-5 p-5'>
+        <div className='flex flex-col xl:flex-row gap-5 p-0 md:p-5'>
             <div className='flex-1 flex flex-col gap-2'>
                 <div className='rounded-2xl border border-(--border-primary) bg-(--fill-primary)'>
-                    <div className='px-3 pt-6 pb-3'>
-                        <div className='flex items-center justify-between bg-[#29323F] px-5 py-2.5 rounded-3xl'>
-                            <div className='bg-[#0AC907] px-4 py-1 rounded-[22px]'>
-                                Room 1
+                    <div className='px-1.5 sm:px-3 pt-6 pb-1 sm:pb-3'>
+                        <div className='flex items-center justify-between bg-[#29323F] px-2 sm:px-5 py-1 sm:py-2.5 rounded-3xl'>
+                            <div className={`${isOnline?'bg-[#0AC907]':'bg-red-500'} px-4 py-1 rounded-[22px]`}>
+                                <p>Room 1</p>
                             </div>
                             <div className='flex items-center gap-4'>
-                                <div className='flex items-center gap-2'> 
+                                <div className='flex flex-col sm:flex-row items-center gap-2'> 
                                     <p className='text-(--text-primary)'>Temp setpoint: </p> 
                                     <p className='text-white'>{liveData.tempSp} &deg;C</p>
                                 </div>
-                                <div className='flex items-center gap-2'> 
+                                <div className='flex flex-col sm:flex-row items-center gap-2'> 
                                     <p className='text-(--text-primary)'>Humid setpoint: </p> 
                                     <p className='text-white'>{liveData.humidSp} %</p>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div className='w-full h-120  flex items-center '>
+                    <div className='w-full h-120  flex items-center overflow-y-auto'>
                         <div className='
                             relative [&>div]:absolute [&>div]:flex [&>div]:flex-col [&>div]:justify-center [&>div]:items-center 
-                            [&>div]:border-3 [&>div]:bg-[#F5F1EE] h-80 min-w-200 w-full [&>div]:gap-2
+                            [&>div]:border-3 [&>div]:bg-[#F5F1EE] h-80 min-w-225 w-full [&>div]:gap-2
                         '>
                             <div className={`w-[45%] left-[5%] top-[20%] h-0 bg-(--border-primary) ${liveData.actuator.fanL?'border-blue-500':'border-(--border-primary)'}`}/>
                             <div className={`w-[45%] left-[5%] bottom-[20%] h-0 bg-(--border-primary) ${liveData.actuator.fanR?'border-red-500':'border-(--border-primary)'}`}/>
@@ -164,7 +203,7 @@ const Monitor = () => {
                                     <HumidIcon className='text-2xl'/>
                                     <p className='text-xl'>{liveData.humid} <span className='text-sm'>%</span></p>
                                 </div>
-                                <div className='flex items-center gap-1'>
+                                <div className='flex flex-col items-center gap-1'>
                                     <CO2Icon className='text-4xl'/>
                                     <p className='text-xl'>{liveData.co2} <span className='text-sm'>ppm</span></p>
                                 </div>
@@ -175,7 +214,7 @@ const Monitor = () => {
                 <div className='w-full h-120 rounded-2xl p-5 border border-(--border-primary) bg-(--fill-primary)'>
                     {
                         dateData.length > 0
-                        ?<ResponsiveContainer width="100%" height="100%">
+                        ?<ResponsiveContainer width="100%" height="100%" ref={chartRef}>
                             <LineChart data={dateData} margin={{ top: 15, right: 5, left: 5, bottom: 5 }}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
                                 <XAxis 
@@ -245,7 +284,7 @@ const Monitor = () => {
                                     display.tempSp &&
                                     <ReferenceLine 
                                         yAxisId="left" 
-                                        y={30} 
+                                        y={dateData[dateData.length-1].tempSp} 
                                         stroke="red" 
                                         label={{ value: 'Temp setpoint', fill: 'red', position: 'top' }} 
                                         strokeDasharray="3 3" 
@@ -255,7 +294,7 @@ const Monitor = () => {
                                     display.humidSp &&
                                     <ReferenceLine 
                                         yAxisId="left" 
-                                        y={30} 
+                                        y={dateData[dateData.length-1].humidSp} 
                                         stroke="blue" 
                                         label={{ value: 'Humid setpoint', fill: 'blue', position: 'top' }} 
                                         strokeDasharray="3 3" 
@@ -269,7 +308,7 @@ const Monitor = () => {
                     }
                 </div>
             </div>
-            <div className='w-100 bg-(--fill-primary) rounded-2xl border border-(--border-primary)'>
+            <div className='w-full sm:w-100 bg-(--fill-primary) rounded-2xl border border-(--border-primary)'>
                 <div className='border-b border-(--border-primary) p-4'>
                     <p>Display options</p>
                 </div>
@@ -358,7 +397,10 @@ const Monitor = () => {
                                 ))
                             }
                         </div>
-                        <button className='w-full px-4 py-2.5 bg-(--color-primary) rounded-xl text-white'>
+                        <button 
+                            className='w-full px-4 py-2.5 bg-(--color-primary) rounded-xl text-white'
+                            onClick={handleDownload}
+                        >
                             Export
                         </button>
                     </div>

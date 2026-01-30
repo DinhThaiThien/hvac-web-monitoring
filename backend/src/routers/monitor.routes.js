@@ -4,5 +4,7 @@ const monitorController = require('../controllers/monitor.controller');
 
 
 monitorRouter.get('/live',monitorController.live);
+monitorRouter.get('/date',monitorController.day);
+
 
 module.exports = monitorRouter;

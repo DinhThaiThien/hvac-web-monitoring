@@ -6,6 +6,7 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 
 const monitorRouter = require('./routers/monitor.routes');
+const ingestRouter = require('./routers/ingest.routes');
 
 const app = express();
 if(process.env.NODE_ENV==='production'){
@@ -26,6 +27,8 @@ morgan.token('date', (req, res, tz) => {
 app.use(morgan('[:date[clf]] :remote-addr :method :url :status :response-time ms'));
 
 app.use('/api/monitor',monitorRouter);
+app.use('/api/ingest',ingestRouter);
+
 app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     next();

@@ -28,6 +28,8 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.1.13",
     "date-fns": "^4.1.0",
+    "dom-to-image": "^2.6.0",
+    "file-saver": "^2.0.5",
     "react": "^18.3.1",
     "react-datepicker": "^7.3.0",
     "react-dom": "^18.3.1",
@@ -36,6 +38,7 @@
     "react-router-dom": "^6.26.2",
     "react-toastify": "^11.0.5",
     "recharts": "^2.13.0-alpha.5",
-    "tailwindcss": "^4.1.13"
+    "tailwindcss": "^4.1.13",
+    "xlsx": "^0.18.5"
   }
 }
