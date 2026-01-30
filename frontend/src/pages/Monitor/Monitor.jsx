@@ -1,5 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,ReferenceLine } from 'recharts';
+import { 
+    LineChart, 
+    Line, 
+    XAxis, 
+    YAxis, 
+    CartesianGrid, 
+    Tooltip, 
+    Legend, 
+    ResponsiveContainer,
+    ReferenceLine,
+    Brush
+} from 'recharts';
 import { LiaTemperatureHighSolid as TempIcon} from "react-icons/lia";
 import { WiHumidity as HumidIcon} from "react-icons/wi";
 import { MdCo2 as CO2Icon} from "react-icons/md";
@@ -57,6 +68,7 @@ const Monitor = () => {
             [field] : !p[field]
         }))
     }
+    console.log(dateData);
     const getLiveData = ()=>{
         fetch('/api/monitor/live')
         .then(res => res.json())
@@ -80,6 +92,14 @@ const Monitor = () => {
                 const diffInMinute = (now-systemTime)/1000/60;
                 setIsOnline(diffInMinute<10); 
                 setLiveData(formattedData);
+                if(dateData.length>0 && dateData.length < 200){
+                    if(dateData[dateData.length-1].time !== formattedData.time){
+                        setDateData(p=>[
+                            ...p,
+                            formattedData
+                        ])
+                    }
+                }
             }else{
                 formatToast.requestFailed();
             }
@@ -96,7 +116,7 @@ const Monitor = () => {
     const getDateData = ()=>{
         const today = new Date();
         const todayFormatted = format(today,'yyyy-MM-dd');
-        fetch(`/api/monitor/date?date=${todayFormatted}`)
+        fetch(`/api/monitor/date?date=${todayFormatted}&page=full`)
         .then(res => res.json())
         .then(payload => {
             if (payload.success) {
@@ -222,6 +242,7 @@ const Monitor = () => {
                                     stroke="#94a3b8" 
                                     tick={{ fill: '#94a3b8' }} 
                                     tickLine={false}
+                                    interval={Math.round(dateData.length/8)}
                                 />
                                 <YAxis 
                                     yAxisId="left" 
@@ -239,6 +260,7 @@ const Monitor = () => {
                                     contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
                                     itemStyle={{ fontSize: '12px' }}
                                 />
+                                
                                 {
                                     display.legend &&
                                     <Legend wrapperStyle={{ paddingTop: '20px' }} />
@@ -252,8 +274,7 @@ const Monitor = () => {
                                         name="Temp (°C)" 
                                         stroke="#f97316" 
                                         strokeWidth={3}
-                                        dot={{ r: 4 }}
-                                        activeDot={{ r: 8 }} 
+                                        dot={false}
                                     />
                                 }
                                 {
@@ -265,7 +286,7 @@ const Monitor = () => {
                                         name="Humid (%)" 
                                         stroke="#3b82f6" 
                                         strokeWidth={3}
-                                        dot={{ r: 4 }} 
+                                        dot={false} 
                                     />
                                 }
                                 {
@@ -277,7 +298,7 @@ const Monitor = () => {
                                         name="CO2 (ppm)" 
                                         stroke="#10b981" 
                                         strokeWidth={3}
-                                        dot={{ r: 4 }} 
+                                        dot={false} 
                                     />
                                 }
                                 {
@@ -300,6 +321,7 @@ const Monitor = () => {
                                         strokeDasharray="3 3" 
                                     />
                                 }
+                                <Brush />
                             </LineChart>
                         </ResponsiveContainer>
                         :<div className='w-full h-full flex justify-center items-center'>
